@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bill's TraderLab 101</title>
+<!-- Loads shots/trades.json into TraderLab101.html in this browser, then opens it. TraderLab101.html itself is not changed. -->
+<style>body{margin:0;background:#0a0c10;color:#e8edf2;font:18px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center}p{padding:0 24px;line-height:1.5}a{color:#f5a623}iframe{position:absolute;width:1px;height:1px;opacity:0;border:0;left:-9px}</style>
+</head><body><p id="m" role="status">Loading your trades...</p>
+<script>
+const m=document.getElementById('m'),wait=t=>new Promise(r=>setTimeout(r,t));
+(async()=>{
+  try{
+    const r=await fetch('shots/trades.json?v='+Date.now(),{cache:'no-store'});
+    if(!r.ok) throw new Error('trades file answered '+r.status);
+    const text=await r.text(),n=JSON.parse(text).tradeLog.length;
+    const f=document.createElement('iframe');f.title='loader';f.src='TraderLab101.html';
+    await new Promise((ok,no)=>{f.onload=ok;f.onerror=no;document.body.append(f)});
+    const w=f.contentWindow;
+    for(let i=0;i<60&&typeof w.importData!=='function';i++) await wait(250);
+    w.importData({target:{files:[new w.File([text],'trades.json',{type:'application/json'})],value:''}});
+    let got=0;
+    for(let i=0;i<60;i++){await wait(250);try{got=JSON.parse(localStorage.getItem('tl_trades')||'[]').length}catch(e){} if(got===n) break}
+    if(got!==n) throw new Error('loaded '+got+' of '+n+' trades');
+    await wait(400);
+    m.textContent=n+' trades loaded. Opening...';
+    location.replace('TraderLab101.html');
+  }catch(e){m.innerHTML='Could not load your trades.<br><small></small><br><a href="">Try again</a> &nbsp; <a href="TraderLab101.html">Open without them</a>';m.querySelector('small').textContent=e.message}
+})();
+</script></body></html>
