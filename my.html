@@ -10,7 +10,7 @@ const m=document.getElementById('m'),wait=t=>new Promise(r=>setTimeout(r,t));
   try{
     const r=await fetch('shots/trades.json?v='+Date.now(),{cache:'no-store'});
     if(!r.ok) throw new Error('trades file answered '+r.status);
-    const text=await r.text(),n=JSON.parse(text).tradeLog.length;
+    const text=await r.text(),d=JSON.parse(text),n=d.tradeLog.length;
     const f=document.createElement('iframe');f.title='loader';f.src='TraderLab101.html';
     await new Promise((ok,no)=>{f.onload=ok;f.onerror=no;document.body.append(f)});
     const w=f.contentWindow;
@@ -20,6 +20,9 @@ const m=document.getElementById('m'),wait=t=>new Promise(r=>setTimeout(r,t));
     for(let i=0;i<60;i++){await wait(250);try{got=JSON.parse(localStorage.getItem('tl_trades')||'[]').length}catch(e){} if(got===n) break}
     if(got!==n) throw new Error('loaded '+got+' of '+n+' trades');
     await wait(400);
+    f.remove(); // so the loader copy can't save over the levels below
+    const t=new Date(),today=[t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join('-');
+    if(d.pmData&&d.pmData.date===today) localStorage.setItem('tl_pm',JSON.stringify(d.pmData)); // our levels, not Yahoo's
     m.textContent=n+' trades loaded. Opening...';
     location.replace('TraderLab101.html');
   }catch(e){m.innerHTML='Could not load your trades.<br><small></small><br><a href="">Try again</a> &nbsp; <a href="TraderLab101.html">Open without them</a>';m.querySelector('small').textContent=e.message}
