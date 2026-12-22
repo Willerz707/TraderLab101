@@ -1,30 +1,35 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bill's TraderLab 101</title>
-<!-- Loads shots/trades.json into TraderLab101.html in this browser, then opens it. TraderLab101.html itself is not changed. -->
+<!-- 1. Loads shots/trades.json into TraderLab101.html's storage. 2. Opens Sean's app on this same page with atlas_cards.js added.
+     TraderLab101.html itself is never changed, so an update from Sean cannot wipe our part. -->
 <style>body{margin:0;background:#0a0c10;color:#e8edf2;font:18px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center}p{padding:0 24px;line-height:1.5}a{color:#f5a623}iframe{position:absolute;width:1px;height:1px;opacity:0;border:0;left:-9px}</style>
 </head><body><p id="m" role="status">Loading your trades...</p>
 <script>
 const m=document.getElementById('m'),wait=t=>new Promise(r=>setTimeout(r,t));
 (async()=>{
   try{
-    const r=await fetch('shots/trades.json?v='+Date.now(),{cache:'no-store'});
-    if(!r.ok) throw new Error('trades file answered '+r.status);
-    const text=await r.text(),d=JSON.parse(text),n=d.tradeLog.length;
+    const fresh=u=>fetch(u+'?v='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(u+' answered '+r.status);return r.text()});
+    const [text,app,cards]=await Promise.all([fresh('shots/trades.json'),fresh('TraderLab101.html'),fresh('atlas_cards.js')]);
+    const d=JSON.parse(text),n=d.tradeLog.length;
     const f=document.createElement('iframe');f.title='loader';f.src='TraderLab101.html';
     await new Promise((ok,no)=>{f.onload=ok;f.onerror=no;document.body.append(f)});
     const w=f.contentWindow;
     for(let i=0;i<60&&typeof w.importData!=='function';i++) await wait(250);
     w.importData({target:{files:[new w.File([text],'trades.json',{type:'application/json'})],value:''}});
-    let got=0;
-    for(let i=0;i<60;i++){await wait(250);try{got=JSON.parse(localStorage.getItem('tl_trades')||'[]').length}catch(e){} if(got===n) break}
+    let got=-1;
+    for(let i=0;i<60;i++){await wait(250);try{const s=JSON.parse(localStorage.getItem('tl_trades')||'[]');got=s.length;if(got===n&&JSON.stringify(s.map(t=>t.id).sort())===JSON.stringify(d.tradeLog.map(t=>t.id).sort()))break}catch(e){}}
     if(got!==n) throw new Error('loaded '+got+' of '+n+' trades');
     await wait(400);
     f.remove(); // so the loader copy can't save over the levels below
     const t=new Date(),today=[t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join('-');
-    if(d.pmData&&d.pmData.date===today) localStorage.setItem('tl_pm',JSON.stringify(d.pmData)); // our levels, not Yahoo's
-    m.textContent=n+' trades loaded. Opening...';
-    location.replace('TraderLab101.html');
+    const pm=d.pmData&&d.pmData.date===today?d.pmData:null;
+    if(pm) localStorage.setItem('tl_pm',JSON.stringify(pm)); // our levels, not Yahoo's
+    const end=app.toLowerCase().lastIndexOf('</body>');
+    const safe=x=>x.replace(/<\//g,'<\\/');
+    const add='<script>window.__atlasPM='+safe(JSON.stringify(pm))+';<\/script><script>'+safe(cards)+'<\/script>';
+    const page=end<0?app+add:app.slice(0,end)+add+app.slice(end);
+    document.open();document.write(page);document.close();
   }catch(e){m.innerHTML='Could not load your trades.<br><small></small><br><a href="">Try again</a> &nbsp; <a href="TraderLab101.html">Open without them</a>';m.querySelector('small').textContent=e.message}
 })();
 </script></body></html>
