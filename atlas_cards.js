@@ -13,7 +13,7 @@
     var r=t.map(function(x){return x.rFactorPlan;}).filter(has);
     var m=t.filter(function(x){return has(x.maePts)&&has(x.mfePts);});
     var h='';
-    h+=r.length?card('rf',avg(r).toFixed(2),'R Factor (plan)','goal 2.0 · recorded on '+r.length+' of '+t.length,avg(r)>=2?'var(--green)':'var(--gold)')
+    h+=r.length?card('rf',avg(r).toFixed(2),'R Factor (plan)','goal 1.5 with a runner, 2.0 with one target · '+r.length+' of '+t.length+' trades',avg(r)>=1.5?'var(--green)':'var(--gold)')
                :card('rf','—','R Factor (plan)','none recorded','var(--t2)');
     if(m.length){
       var a=avg(m.map(function(x){return x.maePts;})),f=avg(m.map(function(x){return x.mfePts;}));
@@ -29,7 +29,7 @@
       var t=tradeLog.filter(function(x){return String(x.id)===id;})[0]; if(!t||!has(t.maePts)) return;
       var s=document.createElement('div'); s.setAttribute('data-atlas-chip','');
       s.style.cssText='flex-basis:100%;font:600 11px var(--mono);color:var(--t2);margin-top:2px';
-      s.textContent='R factor '+(has(t.rFactorPlan)?t.rFactorPlan.toFixed(1):'not recorded')+'  ·  MAE '+t.maePts.toFixed(2)+'  ·  MFE '+(has(t.mfePts)?t.mfePts.toFixed(2):'—');
+      s.textContent='R factor '+(has(t.rFactorPlan)?t.rFactorPlan.toFixed(2):'not recorded')+'  ·  MAE '+t.maePts.toFixed(2)+'  ·  MFE '+(has(t.mfePts)?t.mfePts.toFixed(2):'—');
       (e.querySelector('.tl-entry-hdr')||e).appendChild(s);
     });
   }
